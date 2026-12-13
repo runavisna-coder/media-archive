@@ -1041,4 +1041,201 @@ async function addRecord(event){
 // BOOK SEARCH
 // =====================================
 
-async function
+
+async function searchBooks(){
+
+  const input = document.getElementById("book-search-input");
+  const query = input.value.trim();
+  const resultsBox = document.getElementById("book-search-results");
+
+  if(!query){
+    resultsBox.textContent = "Введи название книги или автора.";
+    return;
+  }
+
+  resultsBox.textContent = "Ищем книги...";
+
+  try{
+
+    const response = await fetch(
+      "https://openlibrary.org/search.json?q=" +
+      encodeURIComponent(query) +
+      "&limit=10"
+    );
+
+    if(!response.ok) throw new Error("Не удалось найти книги.");
+
+    const data = await response.json();
+
+    bookSearchResults = data.docs || [];
+
+    if(!bookSearchResults.length){
+      resultsBox.textContent = "Ничего не найдено.";
+      return;
+    }
+
+    resultsBox.innerHTML = bookSearchResults.map((book,index)=>`
+      <div class="item">
+        <div class="item-info">
+          <b>${escapeHTML(book.title || "Без названия")}</b>
+          <small>${escapeHTML((book.author_name || []).join(", "))}</small>
+          <small>${book.first_publish_year || "Год неизвестен"}</small>
+          <button type="button" onclick="selectBook(${index})">
+            SELECT
+          </button>
+        </div>
+      </div>
+    `).join("");
+
+  }catch(error){
+
+    console.error("BOOK SEARCH ERROR:",error);
+    resultsBox.textContent = "Ошибка поиска: " + error.message;
+
+  }
+
+}
+
+
+// =====================================
+// SELECT BOOK
+// =====================================
+
+function selectBook(index){
+
+  selectedBook = bookSearchResults[index];
+
+  if(!selectedBook) return;
+
+  document.getElementById("title").value =
+    selectedBook.title || "";
+
+  document.getElementById("category").value = "book";
+
+  document.getElementById("selected-book").textContent =
+    "Выбрана книга: " + selectedBook.title;
+
+  document.getElementById("book-search-results").textContent = "";
+
+}
+
+
+// =====================================
+// RENDER LIBRARY
+// =====================================
+
+function renderLibrary(){
+
+  const container = document.getElementById("library-list");
+  if(!container) return;
+
+  if(!currentUser){
+    container.textContent = "Войди в аккаунт, чтобы открыть библиотеку.";
+    return;
+  }
+
+  const search = (
+    document.getElementById("search")?.value || ""
+  ).toLowerCase();
+
+  const filtered = records.filter(record =>
+    (record.title || "").toLowerCase().includes(search)
+  );
+
+  if(!filtered.length){
+    container.textContent = "Пока здесь пусто. Добавь первую запись!";
+    return;
+  }
+
+  container.innerHTML = filtered.map(record=>`
+    <div class="item">
+      <div class="item-icon">
+        ${icons[record.category] || "📁"}
+      </div>
+      <div class="item-info">
+        <b>${escapeHTML(record.title)}</b>
+        <small>${names[record.category] || record.category}</small>
+        <small>STATUS: ${escapeHTML(record.status || "")}</small>
+        <small>RATING: ${record.rating ?? "—"}</small>
+        <small>${escapeHTML(record.description || "")}</small>
+      </div>
+      <span class="tag">${escapeHTML(record.status || "")}</span>
+    </div>
+  `).join("");
+
+}
+
+
+// =====================================
+// RECENTLY ADDED
+// =====================================
+
+function renderRecent(){
+
+  const container = document.getElementById("recent-list");
+  if(!container) return;
+
+  if(!currentUser){
+    container.textContent = "Войди в аккаунт, чтобы загрузить записи.";
+    return;
+  }
+
+  const recent = records.slice(0,5);
+
+  if(!recent.length){
+    container.textContent = "Здесь пока ничего нет ♡";
+    return;
+  }
+
+  container.innerHTML = recent.map(record=>`
+    <div class="item">
+      <div class="item-icon">
+        ${icons[record.category] || "📁"}
+      </div>
+      <div class="item-info">
+        <b>${escapeHTML(record.title)}</b>
+        <small>${names[record.category] || record.category}</small>
+      </div>
+    </div>
+  `).join("");
+
+}
+
+
+// =====================================
+// STATISTICS
+// =====================================
+
+function renderStats(){
+
+  const total = records.length;
+
+  const completed = records.filter(
+    record => record.status === "completed"
+  ).length;
+
+  const progress = records.filter(
+    record => record.status === "in_progress"
+  ).length;
+
+  document.getElementById("total-count").textContent = total;
+  document.getElementById("completed-count").textContent = completed;
+  document.getElementById("progress-count").textContent = progress;
+
+}
+
+
+// =====================================
+// START APP
+// =====================================
+
+document.getElementById("add-form").addEventListener(
+  "submit",
+  addRecord
+);
+
+setup();
+
+</script>
+</body>
+</html>
