@@ -187,6 +187,28 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:22px}
   <div class="panel">
     <h1>＋ ADD TO ARCHIVE</h1>
     <p class="subtitle">Сохраним ещё один мир в твоей коллекции.</p>
+    <div id="book-search-panel" class="panel">
+  <h2>📚 FIND YOUR BOOK</h2>
+  <p class="subtitle">Найди книгу в каталоге и выбери подходящее издание.</p>
+
+  <input
+    id="book-search-input"
+    type="search"
+    placeholder="Название книги или автор..."
+  >
+
+  <button
+    type="button"
+    class="primary"
+    onclick="searchBooks()"
+    style="width:100%"
+  >
+    SEARCH BOOKS
+  </button>
+
+  <div id="book-search-results"></div>
+  <div id="selected-book"></div>
+    </div>
     <form id="add-form">
       <label>CATEGORY</label>
       <select id="category" required>
@@ -370,35 +392,170 @@ async function loadRecords(){
 
 async function addRecord(event){
   event.preventDefault();
-  if(!currentUser||!db){
+
+  if(!currentUser || !db){
     showMessage("message","Сначала войди в аккаунт.");
     return;
   }
-  const title=document.getElementById("title").value.trim();
-  const ratingValue=document.getElementById("rating").value;
-  const rating=ratingValue===""?null:Number(ratingValue);
-  if(rating!==null&&(rating<0||rating>10)){
+
+  const title = document.getElementById("title").value.trim();
+  const ratingValue = document.getElementById("rating").value;
+  const rating = ratingValue === "" ? null : Number(ratingValue);
+  const category = document.getElementById("category").value;
+
+  if(!title){
+    showMessage("message","Введи название.");
+    return;
+  }
+
+  if(rating !== null && (rating < 0 || rating > 10)){
     showMessage("message","Оценка должна быть от 0 до 10.");
     return;
   }
-  const record={
-    user_id:currentUser.id,
+
+  const record = {
+    user_id: currentUser.id,
     title,
-    category:document.getElementById("category").value,
-    status:document.getElementById("status").value,
+    category,
+    status: document.getElementById("status").value,
     rating,
-    description:document.getElementById("description").value.trim()
+    description: document.getElementById("description").value.trim()
   };
-  const {error}=await db.from("media_items").insert(record);
+
+  const {data: savedItem, error} = await db
+    .from("media_items")
+    .insert(record)
+    .select("id")
+    .single();
+
   if(error){
-    showMessage("message","Не удалось сохранить: "+error.message);
+    showMessage("message","Не удалось сохранить: " + error.message);
     return;
   }
+
+  if(category === "book" && selectedBook){
+    const book = selectedBook;
+
+    const {error: detailsError} = await db
+      .from("book_details")
+      .insert({
+        user_id: currentUser.id,
+        media_item_id: savedItem.id,
+        publication_year: book.first_publish_year || null,
+        pages_count: book.number_of_pages_median || null,
+        cover_url: book.cover_i
+          ? "https://covers.openlibrary.org/b/id/" + book.cover_i + "-L.jpg"
+          : null
+      });
+
+    if(detailsError){
+      showMessage("message","Книга сохранена, но данные о ней не удалось добавить: " + detailsError.message);
+      await loadRecords();
+      return;
+    }
+
+    const authors = book.author_name || [];
+
+    for(const authorName of authors){
+      const {data: author, error: authorError} = await db
+        .from("authors")
+        .upsert(
+          {user_id: currentUser.id, name: authorName},
+          {onConflict:"user_id,name"}
+        )
+        .select("id")
+        .single();
+
+      if(authorError){
+        showMessage("message","Книга сохранена, но автора добавить не удалось: " + authorError.message);
+        await loadRecords();
+        return;
+      }
+
+      const {error: linkError} = await db
+        .from("media_item_authors")
+        .insert({
+          user_id: currentUser.id,
+          media_item_id: savedItem.id,
+          author_id: author.id
+        });
+
+      if(linkError){
+        showMessage("message","Книга сохранена, но связь с автором не добавилась: " + linkError.message);
+        await loadRecords();
+        return;
+      }
+    }
+  }
+
   document.getElementById("add-form").reset();
+  selectedBook = null;
+  document.getElementById("selected-book").textContent = "";
+  document.getElementById("book-search-results").textContent = "";
+
   showMessage("message","Сохранено в облаке! ♡");
   await loadRecords();
 }
+let bookSearchResults = [];
+let selectedBook = null;
 
+async function searchBooks(){
+  const query = document.getElementById("book-search-input").value.trim();
+  const target = document.getElementById("book-search-results");
+
+  if(!query){
+    target.textContent = "Введи название книги или автора.";
+    return;
+  }
+
+  target.textContent = "Ищем книги...";
+
+  try {
+    const url = "https://openlibrary.org/search.json?q="
+      + encodeURIComponent(query)
+      + "&limit=8&fields=key,title,author_name,first_publish_year,number_of_pages_median,cover_i";
+
+    const response = await fetch(url);
+    if(!response.ok) throw new Error("Ошибка каталога");
+
+    const data = await response.json();
+    bookSearchResults = data.docs || [];
+
+    if(!bookSearchResults.length){
+      target.textContent = "Ничего не найдено. Попробуй другое название.";
+      return;
+    }
+
+    target.innerHTML = bookSearchResults.map((book,index)=>
+      <div class="item">
+        ${book.cover_i
+          ? <img src="https://covers.openlibrary.org/b/id/${book.cover_i}-M.jpg" style="width:55px;height:80px;object-fit:cover;border-radius:6px">
+          : <div class="item-icon">📚</div>}
+        <div class="item-info">
+          <b>${escapeHTML(book.title)}</b>
+          <small>${escapeHTML((book.author_name||["Автор неизвестен"]).join(", "))}</small>
+          <small>Год: ${book.first_publish_year||"не указан"} · Страниц: ${book.number_of_pages_median||"не указано"}</small>
+          <button type="button" onclick="selectBook(${index})">CHOOSE</button>
+        </div>
+      </div>
+    ).join("");
+
+  } catch(error) {
+    target.textContent = "Не удалось выполнить поиск. Попробуй ещё раз.";
+  }
+}
+
+function selectBook(index){
+  selectedBook = bookSearchResults[index];
+
+  document.getElementById("title").value = selectedBook.title || "";
+
+  document.getElementById("category").value = "book";
+
+  document.getElementById("selected-book").textContent =
+    "Выбрана книга: " + selectedBook.title +
+    ". Теперь можно заполнить личные данные и сохранить её.";
+}
 function renderLibrary(){
   const target=document.getElementById("library-list");
   if(!currentUser){target.textContent="Войди в аккаунт, чтобы увидеть свою библиотеку.";return;}
