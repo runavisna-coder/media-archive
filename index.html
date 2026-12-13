@@ -1,1 +1,448 @@
 
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MEDIA ARCHIVE</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap');
+
+:root {
+  --cream:#f6efdf;
+  --paper:#fffaf0;
+  --brown:#594332;
+  --muted:#9a8068;
+  --olive:#87916b;
+  --terracotta:#bd8064;
+  --pink:#d5a39a;
+  --line:#e5d7bf;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--cream);color:var(--brown);
+  font-family:'Nunito',sans-serif;
+}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+header{
+  padding:18px 22px;background:var(--paper);
+  border-bottom:3px solid var(--line);
+  display:flex;justify-content:space-between;align-items:center;
+  gap:12px;flex-wrap:wrap;
+}
+.logo{font-size:21px;font-weight:900;letter-spacing:1px}
+.logo small{display:block;font-size:10px;letter-spacing:3px;color:var(--muted)}
+.top-actions{display:flex;gap:8px;align-items:center}
+button{
+  border:2px solid var(--brown);border-radius:10px;
+  padding:9px 14px;background:var(--paper);color:var(--brown);
+  font-weight:800;box-shadow:2px 3px 0 var(--brown);
+}
+button:active{transform:translate(2px,2px);box-shadow:none}
+.primary{background:var(--olive);color:white;border-color:#626c4c}
+main{max-width:1100px;margin:auto;padding:20px}
+nav{
+  display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;
+}
+nav button{font-size:12px}
+nav button.active{background:var(--brown);color:white}
+.panel{
+  background:var(--paper);border:3px solid var(--line);
+  border-radius:17px;padding:20px;margin-bottom:18px;
+}
+h1,h2,h3,p{margin-top:0}
+h1{font-size:25px}
+h2{font-size:19px}
+.subtitle{color:var(--muted);font-size:13px}
+.room{
+  min-height:390px;position:relative;overflow:hidden;
+  border:5px solid #80634a;border-radius:12px;
+  background-color:#d9c6a5;
+  background-image:
+    linear-gradient(90deg,rgba(115,82,52,.12) 1px,transparent 1px),
+    linear-gradient(rgba(115,82,52,.12) 1px,transparent 1px);
+  background-size:24px 24px;
+  padding:20px;
+}
+.room-title{
+  background:#fff8e9e8;border:2px solid #9a7958;
+  display:inline-block;padding:8px 13px;border-radius:8px;
+  font-weight:900;font-size:13px;
+}
+.room-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:14px;margin-top:30px;
+}
+.zone{
+  min-height:105px;border:3px solid #816346;
+  border-radius:10px;background:#f8ecd5;
+  box-shadow:4px 4px 0 #967653;
+  display:flex;flex-direction:column;justify-content:center;
+  align-items:center;text-align:center;padding:8px;
+  color:var(--brown);font-weight:900;
+}
+.zone span{font-size:30px;margin-bottom:4px}
+.zone small{font-size:10px;color:var(--muted)}
+.zone:hover{background:#fff8e9;transform:translateY(-2px)}
+.cats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.cat{
+  border:2px solid var(--line);border-radius:12px;
+  padding:12px;text-align:center;background:#fffdf7;
+}
+.cat b{display:block;font-size:12px;margin-top:5px}
+.cat span{font-size:24px}
+input,select,textarea{
+  width:100%;padding:11px;border:2px solid var(--line);
+  border-radius:9px;background:#fffdf8;color:var(--brown);
+  margin:5px 0 12px;outline:none;
+}
+label{font-size:12px;font-weight:900}
+textarea{min-height:75px;resize:vertical}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.item{
+  display:flex;gap:12px;align-items:center;
+  border-bottom:1px solid var(--line);padding:12px 0;
+}
+.item-icon{
+  width:48px;height:48px;background:#eee1c8;
+  display:grid;place-items:center;border-radius:9px;font-size:24px;
+}
+.item-info{flex:1;min-width:0}
+.item-info b{display:block;overflow-wrap:anywhere}
+.item-info small{color:var(--muted)}
+.tag{
+  display:inline-block;padding:4px 8px;border-radius:20px;
+  background:#e9e7d6;font-size:10px;font-weight:900;
+}
+.hidden{display:none!important}
+#message{font-size:13px;margin:10px 0;color:var(--olive)}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:22px}
+@media(max-width:600px){
+  main{padding:12px}
+  .panel{padding:14px}
+  .room{padding:12px;min-height:350px}
+  .room-grid{gap:9px;margin-top:22px}
+  .zone{min-height:90px}
+  .zone span{font-size:25px}
+  .cats{grid-template-columns:repeat(2,1fr)}
+  .form-grid{grid-template-columns:1fr}
+  header{padding:14px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">MEDIA ARCHIVE<small>YOUR PERSONAL ESCAPE LIBRARY</small></div>
+  <div class="top-actions">
+    <span id="user-label" class="subtitle">GUEST MODE</span>
+    <button id="auth-button" onclick="showAuth()">LOG IN</button>
+  </div>
+</header>
+
+<main>
+<nav>
+  <button class="active" data-page="home" onclick="go('home')">HOME</button>
+  <button data-page="library" onclick="go('library')">LIBRARY</button>
+  <button data-page="collections" onclick="go('collections')">COLLECTIONS</button>
+  <button data-page="statistics" onclick="go('statistics')">STATISTICS</button>
+  <button class="primary" onclick="go('add')">＋ ADD</button>
+</nav>
+
+<section id="home" class="page">
+  <div class="panel">
+    <h1>Welcome to your little archive ✿</h1>
+    <p class="subtitle">a small room for all the worlds you've visited.</p>
+    <div class="room">
+      <div class="room-title">MY ROOM · MEDIA ARCHIVE</div>
+      <div class="room-grid">
+        <button class="zone" onclick="go('library')"><span>📚</span>LIBRARY<small>books & stories</small></button>
+        <button class="zone" onclick="go('add')"><span>🖥️</span>DESK<small>add new media</small></button>
+        <button class="zone" onclick="go('collections')"><span>🧰</span>CHEST<small>collections</small></button>
+        <button class="zone" onclick="go('statistics')"><span>📋</span>NOTICE BOARD<small>your statistics</small></button>
+        <button class="zone" onclick="go('library')"><span>🎞️</span>SCREEN<small>watch history</small></button>
+        <button class="zone" onclick="go('library')"><span>🎲</span>ARCHIVE<small>explore</small></button>
+      </div>
+      <div style="text-align:right;margin-top:15px;font-size:23px">🐈‍⬛ 🐈 🐈</div>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>RECENTLY ADDED</h2>
+    <div id="recent-list" class="subtitle">Войди в аккаунт, чтобы загрузить записи.</div>
+  </div>
+</section>
+
+<section id="library" class="page hidden">
+  <div class="panel">
+    <h1>MY LIBRARY</h1>
+    <p class="subtitle">Everything you've read, watched and loved.</p>
+    <input id="search" placeholder="Search your archive..." oninput="renderLibrary()">
+    <div id="library-list">Войди в аккаунт, чтобы открыть библиотеку.</div>
+  </div>
+</section>
+
+<section id="add" class="page hidden">
+  <div class="panel">
+    <h1>＋ ADD TO ARCHIVE</h1>
+    <p class="subtitle">Сохраним ещё один мир в твоей коллекции.</p>
+    <form id="add-form">
+      <label>CATEGORY</label>
+      <select id="category" required>
+        <option value="book">📚 Book</option>
+        <option value="movie">🎬 Movie</option>
+        <option value="series">📺 Series</option>
+        <option value="drama">🌸 Drama</option>
+        <option value="fanfic">✉️ Fanfic</option>
+        <option value="anime">🍥 Anime</option>
+      </select>
+      <label>TITLE</label>
+      <input id="title" placeholder="Название произведения" required>
+      <div class="form-grid">
+        <div>
+          <label>STATUS</label>
+          <select id="status">
+            <option value="planned">PLANNED</option>
+            <option value="in_progress">IN PROGRESS</option>
+            <option value="completed">COMPLETED</option>
+            <option value="paused">PAUSED</option>
+            <option value="dropped">DROPPED</option>
+          </select>
+        </div>
+        <div>
+          <label>YOUR RATING (0–10)</label>
+          <input id="rating" type="number" min="0" max="10" step="0.5" placeholder="Например, 9">
+        </div>
+      </div>
+      <label>DESCRIPTION / NOTES</label>
+      <textarea id="description" placeholder="Твои впечатления, заметки..."></textarea>
+      <button class="primary" type="submit" style="width:100%">SAVE TO ARCHIVE</button>
+      <div id="message"></div>
+    </form>
+  </div>
+</section>
+
+<section id="collections" class="page hidden">
+  <div class="panel">
+    <h1>MY COLLECTIONS</h1>
+    <p class="subtitle">Your personal shelves are coming soon.</p>
+    <div class="cats">
+      <div class="cat"><span>🤎</span><b>FAVOURITES</b></div>
+      <div class="cat"><span>📖</span><b>TO READ</b></div>
+      <div class="cat"><span>🎬</span><b>TO WATCH</b></div>
+    </div>
+  </div>
+</section>
+
+<section id="statistics" class="page hidden">
+  <div class="panel">
+    <h1>STATISTICS</h1>
+    <p class="subtitle">Your media life, in numbers.</p>
+    <div class="cats">
+      <div class="cat"><span>📚</span><b id="total-count">0</b><small>ALL RECORDS</small></div>
+      <div class="cat"><span>✨</span><b id="completed-count">0</b><small>COMPLETED</small></div>
+      <div class="cat"><span>🕯️</span><b id="progress-count">0</b><small>IN PROGRESS</small></div>
+    </div>
+    <p class="subtitle" style="margin-top:15px">Подробная статистика по жанрам, годам и категориям появится после подключения всех форм и истории активности.</p>
+  </div>
+</section>
+
+<section id="auth" class="page hidden">
+  <div class="panel">
+    <h1>YOUR ACCOUNT</h1>
+    <p class="subtitle">Твои записи будут храниться в облаке.</p>
+    <label>EMAIL</label>
+    <input id="email" type="email" placeholder="your@email.com">
+    <label>PASSWORD</label>
+    <input id="password" type="password" placeholder="Password">
+    <div class="form-grid">
+      <button class="primary" onclick="signIn()">LOG IN</button>
+      <button onclick="signUp()">CREATE ACCOUNT</button>
+    </div>
+    <button onclick="signOut()" style="margin-top:15px">LOG OUT</button>
+    <div id="auth-message"></div>
+  </div>
+</section>
+</main>
+
+<footer>MEDIA ARCHIVE · COZY PIXEL WORLD · MADE WITH ♡</footer>
+
+<script>
+const SUPABASE_URL = "https://kbxmhrwulexlbpahlnjf.supabase.co/rest/v1/";
+const SUPABASE_KEY = "sb_publishable_5QHV3RDDmKQFFB-4UCiKig_jpj3telO";
+
+let db = null;
+let currentUser = null;
+let records = [];
+
+const icons = {
+  book:"📚", movie:"🎬", series:"📺",
+  drama:"🌸", fanfic:"✉️", anime:"🍥"
+};
+const names = {
+  book:"BOOK", movie:"MOVIE", series:"SERIES",
+  drama:"DRAMA", fanfic:"FANFIC", anime:"ANIME"
+};
+
+function showMessage(id,text){
+  document.getElementById(id).textContent = text;
+}
+
+function go(page){
+  document.querySelectorAll(".page").forEach(el=>el.classList.add("hidden"));
+  document.getElementById(page).classList.remove("hidden");
+  document.querySelectorAll("nav button[data-page]").forEach(b=>{
+    b.classList.toggle("active",b.dataset.page===page);
+  });
+  if(page==="library") renderLibrary();
+  if(page==="statistics") renderStats();
+}
+
+function showAuth(){go("auth")}
+
+function setup(){
+  if(!window.supabase){
+    alert("Не удалось загрузить библиотеку Supabase. Проверь подключение к интернету.");
+    return;
+  }
+  if(SUPABASE_URL.startsWith("ВСТАВЬ") || SUPABASE_KEY.startsWith("ВСТАВЬ")){
+    document.getElementById("user-label").textContent="SETUP REQUIRED";
+    return;
+  }
+  db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  db.auth.onAuthStateChange(async (event,session)=>{
+    currentUser=session?.user||null;
+    updateAccount();
+    if(currentUser) await loadRecords();
+    else {records=[];renderLibrary();renderStats();}
+  });
+  db.auth.getSession().then(({data})=>{
+    currentUser=data.session?.user||null;
+    updateAccount();
+    if(currentUser) loadRecords();
+  });
+}
+
+function updateAccount(){
+  document.getElementById("user-label").textContent=
+    currentUser ? currentUser.email : "GUEST MODE";
+  document.getElementById("auth-button").textContent=
+    currentUser ? "ACCOUNT" : "LOG IN";
+}
+
+async function signUp(){
+  if(!db)return showMessage("auth-message","Сначала нужно добавить настройки Supabase в код.");
+  const email=document.getElementById("email").value.trim();
+  const password=document.getElementById("password").value;
+  const {error}=await db.auth.signUp({email,password});
+  showMessage("auth-message",error?error.message:"Проверь почту: возможно, потребуется подтвердить регистрацию.");
+}
+
+async function signIn(){
+  if(!db)return showMessage("auth-message","Сначала нужно добавить настройки Supabase в код.");
+  const email=document.getElementById("email").value.trim();
+  const password=document.getElementById("password").value;
+  const {error}=await db.auth.signInWithPassword({email,password});
+  showMessage("auth-message",error?error.message:"Вход выполнен!");
+}
+
+async function signOut(){
+  if(!db)return;
+  const {error}=await db.auth.signOut();
+  showMessage("auth-message",error?error.message:"Ты вышла из аккаунта.");
+}
+
+async function loadRecords(){
+  if(!currentUser||!db)return;
+  const {data,error}=await db.from("media_items")
+    .select("id,title,category,status,description,rating,created_at")
+    .order("created_at",{ascending:false});
+  if(error){
+    console.error(error);
+    return;
+  }
+  records=data||[];
+  renderLibrary();
+  renderStats();
+  renderRecent();
+}
+
+async function addRecord(event){
+  event.preventDefault();
+  if(!currentUser||!db){
+    showMessage("message","Сначала войди в аккаунт.");
+    return;
+  }
+  const title=document.getElementById("title").value.trim();
+  const ratingValue=document.getElementById("rating").value;
+  const rating=ratingValue===""?null:Number(ratingValue);
+  if(rating!==null&&(rating<0||rating>10)){
+    showMessage("message","Оценка должна быть от 0 до 10.");
+    return;
+  }
+  const record={
+    user_id:currentUser.id,
+    title,
+    category:document.getElementById("category").value,
+    status:document.getElementById("status").value,
+    rating,
+    description:document.getElementById("description").value.trim()
+  };
+  const {error}=await db.from("media_items").insert(record);
+  if(error){
+    showMessage("message","Не удалось сохранить: "+error.message);
+    return;
+  }
+  document.getElementById("add-form").reset();
+  showMessage("message","Сохранено в облаке! ♡");
+  await loadRecords();
+}
+
+function renderLibrary(){
+  const target=document.getElementById("library-list");
+  if(!currentUser){target.textContent="Войди в аккаунт, чтобы увидеть свою библиотеку.";return;}
+  const q=(document.getElementById("search")?.value||"").toLowerCase();
+  const filtered=records.filter(r=>r.title.toLowerCase().includes(q));
+  if(!filtered.length){target.innerHTML="<p class='subtitle'>Здесь пока пусто. Добавим первое произведение?</p>";return;}
+  target.innerHTML=filtered.map(r=>`
+    <div class="item">
+      <div class="item-icon">${icons[r.category]||"📦"}</div>
+      <div class="item-info">
+        <b>${escapeHTML(r.title)}</b>
+        <small>${names[r.category]||r.category} · ${r.status||"—"}</small>
+      </div>
+      ${r.rating!==null?`<span class="tag">★ ${r.rating}</span>`:""}
+    </div>`).join("");
+}
+
+function renderRecent(){
+  const target=document.getElementById("recent-list");
+  const latest=records.slice(0,4);
+  target.innerHTML=latest.length?latest.map(r=>`
+    <div class="item">
+      <div class="item-icon">${icons[r.category]||"📦"}</div>
+      <div class="item-info"><b>${escapeHTML(r.title)}</b><small>${names[r.category]||r.category}</small></div>
+    </div>`).join(""):"<p class='subtitle'>Твои первые записи появятся здесь.</p>";
+}
+
+function renderStats(){
+  document.getElementById("total-count").textContent=records.length;
+  document.getElementById("completed-count").textContent=
+    records.filter(r=>r.status==="completed").length;
+  document.getElementById("progress-count").textContent=
+    records.filter(r=>r.status==="in_progress").length;
+}
+
+function escapeHTML(value){
+  return String(value??"").replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[c]);
+}
+
+document.getElementById("add-form").addEventListener("submit",addRecord);
+setup();
+</script>
+</body>
+    </html>
+
